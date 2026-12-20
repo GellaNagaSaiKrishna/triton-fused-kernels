@@ -11,7 +11,7 @@ import triton
 import triton.language as tl
 
 # sqrt(2/pi) * 2, used in: gelu_tanh(x) = x * sigmoid(2 * sqrt(2/pi) * (x + 0.044715 x^3))
-_TWO_SQRT_2_OVER_PI = 1.5957691216057308
+_TWO_SQRT_2_OVER_PI = tl.constexpr(1.5957691216057308)  # constexpr: Triton kernels may only read constexpr globals
 
 
 @triton.jit
