@@ -48,7 +48,22 @@ TRITON_INTERPRET=1 pytest -q tests
 
 ## Results
 
-See [results/RESULTS.md](results/RESULTS.md) after running `bench.py`.
+Tesla T4 (Google Colab), fp16, torch 2.14.1, triton 3.8.0; all 22 correctness tests pass.
+Largest shape of each op (all shapes in [results/RESULTS.md](results/RESULTS.md)):
+
+| Op (shape) | Baseline | torch.softmax | torch.compile | **Triton fused** |
+|---|---|---|---|---|
+| Bias + GELU (65536x4096) | 9.84 ms, 109 GB/s (unfused eager) | n/a | 4.53 ms, 237 GB/s | **4.49 ms, 239 GB/s** |
+| Softmax (8192x8192) | 5.11 ms, 53 GB/s (naive 5 ops) | 1.51 ms, 178 GB/s | 2.21 ms, 122 GB/s | **1.16 ms, 231 GB/s** |
+
+- **Bias + GELU:** 2.2x faster than unfused eager PyTorch, in line with halving the memory passes (4 to 2).
+  On par with `torch.compile`, which performs the same fusion automatically (within a few percent, varying run to run).
+- **Softmax:** 4.4x faster than the naive 5-op version and 1.3x faster than `torch.softmax` at 8192 columns.
+  The fused kernel holds ~230 GB/s at every width tested (512 to 8192), while `torch.softmax` and
+  `torch.compile` drop at wide rows.
+- The T4's peak memory bandwidth is roughly 320 GB/s, so the fused kernels reach about 72-75% of peak.
+
+Reproduce: open `colab_benchmark.ipynb` in Colab with a T4 runtime and run all cells.
 
 ## What I learned / next steps
 
